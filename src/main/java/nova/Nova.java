@@ -11,7 +11,6 @@ import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.KeyBinding;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Identifier;
 import org.lwjgl.glfw.GLFW;
@@ -19,15 +18,13 @@ import org.lwjgl.glfw.GLFW;
 public class Nova implements ClientModInitializer {
     public static final Map<String, Boolean> ON = new LinkedHashMap<>();
     static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("nova.properties");
-    static final Deque<Long> CLICKS = new ArrayDeque<>();
-    static boolean wasAttacking;
     public static final float STRETCH = 1.33f;
 
     @Override
     public void onInitializeClient() {
         for (String s : new String[]{"Watermark", "FPS va Ping", "Koordinata", "Soat", "Zirh HUD",
-                "Effektlar", "Tugmalar", "CPS", "Target HUD", "Nishon", "Zarba effekti", "Auto Sprint",
-                "Cooldown", "FullBright", "Block Overlay", "Hitbox", "Kill Effect", "Target ESP", "Aspect Ratio"})
+                "Effektlar", "Tugmalar", "Target HUD", "Auto Sprint",
+                "Cooldown", "FullBright", "Block Overlay", "Kill Effect", "Target ESP", "Aspect Ratio"})
             ON.put(s, !s.equals("Auto Sprint") && !s.equals("FullBright") && !s.equals("Aspect Ratio"));
         load();
         KeyBinding open = KeyBindingHelper.registerKeyBinding(
@@ -44,25 +41,8 @@ public class Nova implements ClientModInitializer {
                 Extras.hit = living;
                 Extras.hitTime = System.currentTimeMillis();
             }
-            if (world.isClient() && ON.get("Zarba effekti")) {
-                for (int i = 0; i < 24; i++) {
-                    double a = i * Math.PI / 12;
-                    MinecraftClient.getInstance().particleManager.addParticle(ParticleTypes.END_ROD,
-                            e.getX(), e.getY() + e.getHeight() / 2, e.getZ(),
-                            Math.cos(a) * 0.2, 0.02, Math.sin(a) * 0.2);
-                }
-            }
             return ActionResult.PASS;
         });
-    }
-
-    static int cps(MinecraftClient mc) {
-        boolean down = mc.options.attackKey.isPressed();
-        long now = System.currentTimeMillis();
-        if (down && !wasAttacking) CLICKS.add(now);
-        wasAttacking = down;
-        while (!CLICKS.isEmpty() && now - CLICKS.peek() > 1000) CLICKS.poll();
-        return CLICKS.size();
     }
 
     static void load() {

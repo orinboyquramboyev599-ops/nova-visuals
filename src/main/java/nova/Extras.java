@@ -1,6 +1,12 @@
 package nova;
 
+import com.novavisuals.render.Render2DUtil;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -55,22 +61,47 @@ public final class Extras {
 
     static void draw(DrawContext c, MinecraftClient mc) {
         int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
-        if (on("Cooldown")) {
-            float a = mc.player.getAttackCooldownProgress(0f);
-            if (a < 1f) bar(c, w / 2 - 15, h / 2 + 14, a);
-            float item = mc.player.getItemCooldownManager().getCooldownProgress(mc.player.getMainHandStack(), 0f);
-            if (item > 0f) bar(c, w / 2 - 15, h / 2 + 19, 1f - item);
-        }
+        if (on("Cooldown")) cooldowns(c, mc);
         if (on("Block Overlay") && mc.crosshairTarget instanceof BlockHitResult b && b.getType() == HitResult.Type.BLOCK) {
             var shape = mc.world.getBlockState(b.getBlockPos()).getOutlineShape(mc.world, b.getBlockPos());
             if (!shape.isEmpty()) box(c, mc, shape.getBoundingBox().offset(b.getBlockPos()));
         }
-        if (on("Hitbox") && mc.targetedEntity instanceof LivingEntity t) box(c, mc, t.getBoundingBox());
     }
 
-    private static void bar(DrawContext c, int x, int y, float p) {
-        c.fill(x, y, x + 30, y + 3, 0x90000000);
-        c.fill(x, y, x + (int) (30 * p), y + 3, Nova.accent(0));
+    /** Har bir buyum uchun birinchi ko'rilgan vaqt va qiymat: qolgan soniyani taxmin qilish uchun. */
+    private static final Map<Item, double[]> START = new HashMap<>();
+
+    private static void cooldowns(DrawContext c, MinecraftClient mc) {
+        Map<Item, ItemStack> found = new LinkedHashMap<>();
+        var inv = mc.player.getInventory();
+        for (int i = 0; i < inv.size(); i++) {
+            ItemStack s = inv.getStack(i);
+            if (!s.isEmpty() && mc.player.getItemCooldownManager().getCooldownProgress(s, 0f) > 0f)
+                found.putIfAbsent(s.getItem(), s);
+        }
+        START.keySet().retainAll(found.keySet());
+        boolean preview = found.isEmpty() && mc.currentScreen instanceof Editor;
+        if (found.isEmpty() && !preview) return;
+        int h = 22 + Math.max(1, found.size()) * 20;
+        int[] p = Pos.get("cooldown", c.getScaledWindowWidth() - 135, c.getScaledWindowHeight() / 2 + 50, 130, h,
+                c.getScaledWindowWidth(), c.getScaledWindowHeight());
+        Render2DUtil.roundedRect(c, p[0], p[1], 130, h, 6, 0xD8101018);
+        c.drawTextWithShadow(mc.textRenderer, "Cooldown", p[0] + 8, p[1] + 7, Nova.accent(0));
+        int y = p[1] + 20;
+        long now = System.currentTimeMillis();
+        for (ItemStack s : found.values()) {
+            float left = mc.player.getItemCooldownManager().getCooldownProgress(s, 0f);
+            double[] first = START.computeIfAbsent(s.getItem(), k -> new double[]{now, left});
+            if (left > first[1]) { first[0] = now; first[1] = left; }
+            String time = "...";
+            double passed = first[1] - left;
+            if (passed > 0.005) time = String.format("%.1fs", left * (now - first[0]) / passed / 1000);
+            c.drawItem(s, p[0] + 6, y);
+            c.drawTextWithShadow(mc.textRenderer, time, p[0] + 124 - mc.textRenderer.getWidth(time), y + 4, 0xFFFFFFFF);
+            Render2DUtil.roundedRect(c, p[0] + 26, y + 6, 60, 4, 2, 0xFF2A2A3A);
+            if (left > 0.03f) Render2DUtil.roundedRect(c, p[0] + 26, y + 6, (int) (60 * left), 4, 2, Nova.accent(0));
+            y += 20;
+        }
     }
 
     private static void box(DrawContext c, MinecraftClient mc, Box b) {

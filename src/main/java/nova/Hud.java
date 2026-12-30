@@ -61,7 +61,6 @@ public class Hud {
         if (mc.player == null || mc.options.hudHidden) return;
         Pos.BOUNDS.clear();
         int sw = c.getScaledWindowWidth(), sh = c.getScaledWindowHeight(), y = 5;
-        int cps = Nova.cps(mc);
         Waypoint.draw(c, mc);
         Extras.draw(c, mc);
         if (on("Watermark")) { panel(c, mc, "watermark", "NOVA VISUALS", y); y += 18; }
@@ -74,7 +73,6 @@ public class Hud {
                     mc.player.getHorizontalFacing().asString()), y); y += 18;
         }
         if (on("Soat")) { panel(c, mc, "clock", LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm")), y); y += 18; }
-        if (on("CPS")) { panel(c, mc, "cps", cps + " CPS", y); y += 18; }
         if (on("Effektlar")) {
             for (StatusEffectInstance e : mc.player.getStatusEffects()) {
                 int sec = e.getDuration() / 20;
@@ -109,10 +107,5 @@ public class Hud {
             key(c, mc, mc.options.jumpKey, "___", x, ky + 40, 58);
         }
         if (on("Target HUD")) targetHud(c, mc, sw, sh);
-        if (on("Nishon")) {
-            int x = (sw - 15) / 2 + 7, cy = (sh - 15) / 2 + 7, col = Nova.accent(0);
-            c.fill(x - 9, cy, x - 5, cy + 1, col); c.fill(x + 6, cy, x + 10, cy + 1, col);
-            c.fill(x, cy - 9, x + 1, cy - 5, col); c.fill(x, cy + 6, x + 1, cy + 10, col);
-        }
     }
 }
