@@ -72,7 +72,7 @@ public class Hud {
             c.fill(x + 6, ty + 19, x + 6 + (int) (108 * hp), ty + 24, Nova.accent(0));
         }
         if (on("Nishon")) {
-            int x = sw / 2, cy = sh / 2, col = Nova.accent(0);
+            int x = (sw - 15) / 2 + 7, cy = (sh - 15) / 2 + 7, col = Nova.accent(0);
             c.fill(x - 9, cy, x - 5, cy + 1, col); c.fill(x + 6, cy, x + 10, cy + 1, col);
             c.fill(x, cy - 9, x + 1, cy - 5, col); c.fill(x, cy + 6, x + 1, cy + 10, col);
         }
