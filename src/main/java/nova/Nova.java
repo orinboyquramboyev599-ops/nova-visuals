@@ -21,22 +21,29 @@ public class Nova implements ClientModInitializer {
     static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("nova.properties");
     static final Deque<Long> CLICKS = new ArrayDeque<>();
     static boolean wasAttacking;
+    public static final float STRETCH = 1.33f;
 
     @Override
     public void onInitializeClient() {
         for (String s : new String[]{"Watermark", "FPS va Ping", "Koordinata", "Soat", "Zirh HUD",
-                "Effektlar", "Tugmalar", "CPS", "Target HUD", "Nishon", "Zarba effekti", "Auto Sprint"})
-            ON.put(s, !s.equals("Auto Sprint"));
+                "Effektlar", "Tugmalar", "CPS", "Target HUD", "Nishon", "Zarba effekti", "Auto Sprint",
+                "Cooldown", "FullBright", "Block Overlay", "Hitbox", "Kill Effect", "Target ESP", "Aspect Ratio"})
+            ON.put(s, !s.equals("Auto Sprint") && !s.equals("FullBright") && !s.equals("Aspect Ratio"));
         load();
         KeyBinding open = KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("Nova menyu", GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             while (open.wasPressed()) mc.setScreen(new Menu());
             if (mc.player == null) return;
+            Extras.tick(mc);
             if (ON.get("Auto Sprint") && mc.options.forwardKey.isPressed()) mc.player.setSprinting(!mc.player.isSneaking() && mc.player.getHungerManager().getFoodLevel() > 6 && !mc.player.horizontalCollision && !mc.player.isUsingItem());
         });
         HudElementRegistry.addLast(Identifier.of("nova", "hud"), (ctx, tick) -> Hud.draw(ctx, MinecraftClient.getInstance()));
         AttackEntityCallback.EVENT.register((player, world, hand, e, hit) -> {
+            if (world.isClient() && e instanceof net.minecraft.entity.LivingEntity living) {
+                Extras.hit = living;
+                Extras.hitTime = System.currentTimeMillis();
+            }
             if (world.isClient() && ON.get("Zarba effekti")) {
                 for (int i = 0; i < 24; i++) {
                     double a = i * Math.PI / 12;
