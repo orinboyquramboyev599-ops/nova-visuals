@@ -62,6 +62,7 @@ public class Hud {
         Pos.BOUNDS.clear();
         int sw = c.getScaledWindowWidth(), sh = c.getScaledWindowHeight(), y = 5;
         int cps = Nova.cps(mc);
+        Waypoint.draw(c, mc);
         if (on("Watermark")) { panel(c, mc, "watermark", "NOVA VISUALS", y); y += 18; }
         if (on("FPS va Ping")) {
             var entry = mc.getNetworkHandler() == null ? null : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
