@@ -34,11 +34,17 @@ public class Menu extends Screen {
             c.fill(knob, by + 7, knob + 8, by + 14, 0xFFFFFFFF);
             i++;
         }
+        c.fill(width / 2 - 70, y + 196, width / 2 + 70, y + 214, Nova.accent(0));
+        c.drawCenteredTextWithShadow(textRenderer, "HUD joylashuvi", width / 2, y + 201, 0xFFFFFFFF);
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
+            if (Math.abs(click.x() - width / 2) <= 70 && click.y() >= top() + 196 && click.y() < top() + 214) {
+                client.setScreen(new Editor());
+                return true;
+            }
             List<String> names = new ArrayList<>(Nova.ON.keySet());
             for (int i = 0; i < names.size(); i++) {
                 int bx = left() + 10 + (i % 2) * 150, by = top() + 32 + (i / 2) * 25;
