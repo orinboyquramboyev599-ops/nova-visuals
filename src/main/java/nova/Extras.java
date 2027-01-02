@@ -26,6 +26,7 @@ public final class Extras {
     static boolean on(String s) { return Nova.ON.get(s); }
 
     static void tick(MinecraftClient mc) {
+        Waypoint.checkDeath(mc);
         if (on("FullBright")) {
             var cur = mc.player.getStatusEffect(StatusEffects.NIGHT_VISION);
             if (cur == null || brightAdded) {

@@ -1,24 +1,77 @@
 package nova;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import net.fabricmc.loader.api.FabricLoader;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.util.math.Vec3d;
 
 public final class Waypoint {
-    static Vec3d target;
+    record Mark(Vec3d pos, int color, int shape, String name) { }
 
-    /** "X Y Z" yoki "X Z" ko'rinishidagi matndan sonlarni oladi. */
-    static boolean set(String text, double playerY) {
+    static final int[] COLORS = {0xFFF04650, 0xFFF0B43C, 0xFFF5E642, 0xFF3CDC78, 0xFF32C8FF, 0xFF8250FF, 0xFFFF64C8, 0xFFFFFFFF};
+    static final String[] COLOR_NAMES = {"Qizil", "To'q sariq", "Sariq", "Yashil", "Ko'k", "Binafsha", "Pushti", "Oq"};
+    static final String[] SHAPES = {"Kompas", "Olmos", "Oltin olma", "Sandiq", "Qilich", "Totem", "Pearl", "Zumrad"};
+    private static final Item[] ICONS = {Items.COMPASS, Items.DIAMOND, Items.GOLDEN_APPLE, Items.CHEST,
+            Items.DIAMOND_SWORD, Items.TOTEM_OF_UNDYING, Items.ENDER_PEARL, Items.EMERALD};
+    private static boolean wasDead;
+
+    /** shape -1 bo'lsa: o'lim joyi (bosh suyagi). */
+    static ItemStack icon(int shape) {
+        return new ItemStack(shape < 0 ? Items.SKELETON_SKULL : ICONS[shape % ICONS.length]);
+    }
+
+    static void checkDeath(MinecraftClient mc) {
+        boolean dead = mc.player.isDead();
+        if (dead && !wasDead) {
+            MARKS.removeIf(m -> m.shape < 0);
+            MARKS.add(0, new Mark(new Vec3d(mc.player.getX(), mc.player.getY() + 1, mc.player.getZ()), 0, -1, "O'lgan joyim"));
+            save();
+        }
+        wasDead = dead;
+    }
+    static final int MAX = 8;
+    static final List<Mark> MARKS = new ArrayList<>();
+    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("nova-marks.txt");
+
+    static {
+        try {
+            for (String line : Files.readAllLines(FILE)) {
+                String[] a = line.split(",", 6);
+                try {
+                    MARKS.add(new Mark(new Vec3d(Double.parseDouble(a[0]), Double.parseDouble(a[1]), Double.parseDouble(a[2])),
+                            Integer.parseInt(a[3]), Integer.parseInt(a[4]), a[5]));
+                } catch (RuntimeException ignored) { }
+            }
+        } catch (IOException ignored) { }
+    }
+
+    static void save() {
+        List<String> lines = new ArrayList<>();
+        for (Mark m : MARKS)
+            lines.add(m.pos.x + "," + m.pos.y + "," + m.pos.z + "," + m.color + "," + m.shape + "," + m.name);
+        try { Files.write(FILE, lines); } catch (IOException e) { e.printStackTrace(); }
+    }
+
+    /** "X Y Z" yoki "X Z" ko'rinishidagi matndan metka qo'shadi. */
+    static boolean add(String text, double playerY, String name, int color, int shape) {
         List<Integer> n = new ArrayList<>();
         Matcher m = Pattern.compile("-?\\d{1,8}").matcher(text);
         while (m.find()) n.add(Integer.parseInt(m.group()));
-        if (n.size() == 2) target = new Vec3d(n.get(0) + 0.5, playerY, n.get(1) + 0.5);
-        else if (n.size() == 3) target = new Vec3d(n.get(0) + 0.5, n.get(1) + 0.5, n.get(2) + 0.5);
-        else return false;
+        if (MARKS.size() >= MAX || n.size() < 2 || n.size() > 3) return false;
+        Vec3d pos = n.size() == 2 ? new Vec3d(n.get(0) + 0.5, playerY, n.get(1) + 0.5)
+                : new Vec3d(n.get(0) + 0.5, n.get(1) + 0.5, n.get(2) + 0.5);
+        MARKS.add(new Mark(pos, color, shape, name.isBlank() ? "Metka " + (MARKS.size() + 1) : name.trim()));
+        save();
         return true;
     }
 
@@ -38,31 +91,27 @@ public final class Waypoint {
     }
 
     static void draw(DrawContext c, MinecraftClient mc) {
-        if (target == null) return;
-        Vec3d eye = mc.player.getCameraPosVec(1f);
-        double dx = target.x - eye.x, dy = target.y - eye.y, dz = target.z - eye.z;
-        double yaw = Math.toRadians(mc.player.getYaw()), pitch = Math.toRadians(mc.player.getPitch());
-        double sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch);
-        double front = -dx * sy * cp - dy * sp + dz * cy * cp;
-        double right = -dx * cy - dz * sy;
-        double up = -dx * sy * sp + dy * cp + dz * cy * sp;
-        int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight();
-        double scale = h / 2.0 / Math.tan(Math.toRadians(mc.options.getFov().getValue()) / 2);
-        double px = w / 2.0, py = h / 2.0;
-        String arrow = "◆";
-        if (front > 0.1) {
-            px += right / front * scale;
-            py -= up / front * scale;
+        int w = c.getScaledWindowWidth(), h = c.getScaledWindowHeight(), left = 0, right = 0;
+        for (Mark m : MARKS) {
+            Vec3d d = m.pos.subtract(mc.player.getCameraPosVec(1f));
+            double[] p = project(c, mc, m.pos);
+            String arrow = "";
+            int color = COLORS[Math.floorMod(m.color, COLORS.length)];
+            int x, y;
+            if (p != null && p[0] >= 30 && p[0] <= w - 30) {
+                x = (int) p[0];
+                y = (int) Math.max(30, Math.min(h - 70, p[1]));
+            } else {
+                double yaw = Math.toRadians(mc.player.getYaw());
+                boolean toRight = -d.x * Math.cos(yaw) - d.z * Math.sin(yaw) >= 0;
+                x = toRight ? w - 45 : 45;
+                y = h / 2 - 40 + 24 * (toRight ? right++ : left++);
+                arrow = toRight ? "▶" : "◀";
+            }
+            c.drawItem(icon(m.shape), x - 8, y - 12);
+            if (!arrow.isEmpty()) c.drawTextWithShadow(mc.textRenderer, arrow, arrow.equals("▶") ? x + 11 : x - 17, y - 8, color);
+            String label = m.name + " " + (int) Math.sqrt(d.x * d.x + d.z * d.z) + " m";
+            c.drawCenteredTextWithShadow(mc.textRenderer, label, x, y + 7, color);
         }
-        if (front <= 0.1 || px < 30 || px > w - 30) {
-            boolean toRight = right >= 0;
-            px = toRight ? w - 40 : 40;
-            py = h / 2.0;
-            arrow = toRight ? "▶" : "◀";
-        }
-        int x = (int) px, y = (int) Math.max(30, Math.min(h - 70, py));
-        String dist = (int) Math.sqrt(dx * dx + dz * dz) + " m";
-        c.drawCenteredTextWithShadow(mc.textRenderer, arrow, x, y - 4, Nova.accent(0));
-        c.drawCenteredTextWithShadow(mc.textRenderer, dist, x, y + 8, 0xFFFFFFFF);
     }
 }

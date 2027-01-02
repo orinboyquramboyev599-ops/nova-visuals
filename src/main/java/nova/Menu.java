@@ -47,7 +47,7 @@ public class Menu extends Screen {
             i++;
         }
         button(c, "HUD joylashuvi", x + 10, y + 164, mx, my);
-        button(c, "Metka qo'yish", x + 163, y + 164, mx, my);
+        button(c, "Metkalar", x + 163, y + 164, mx, my);
     }
 
     @Override
