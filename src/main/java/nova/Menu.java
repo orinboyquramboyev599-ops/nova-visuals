@@ -14,7 +14,7 @@ public class Menu extends Screen {
     public Menu() { super(Text.literal("Nova")); }
 
     private int left() { return width / 2 - 160; }
-    private int top() { return height / 2 - 97; }
+    private int top() { return height / 2 - 110; }
 
     private static boolean in(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx < x + w && my >= y && my < y + h;
@@ -29,8 +29,8 @@ public class Menu extends Screen {
     public void render(DrawContext c, int mx, int my, float delta) {
         float p = Math.min(1f, (System.currentTimeMillis() - opened) / 250f);
         int x = left(), y = top() + (int) ((1 - p) * (1 - p) * 40);
-        Render2DUtil.roundedRect(c, x - 1, y - 1, 322, 194, 11, Nova.accent(0));
-        Render2DUtil.roundedRect(c, x, y, 320, 192, 10, 0xF2121216);
+        Render2DUtil.roundedRect(c, x - 1, y - 1, 322, 219, 11, Nova.accent(0));
+        Render2DUtil.roundedRect(c, x, y, 320, 217, 10, 0xF2121216);
         c.drawTextWithShadow(textRenderer, "NOVA VISUALS", x + 14, y + 13, Nova.accent(500));
         long active = Nova.ON.values().stream().filter(v -> v).count();
         String count = active + "/" + Nova.ON.size() + " yoqilgan";
@@ -46,16 +46,16 @@ public class Menu extends Screen {
             Render2DUtil.roundedRect(c, on ? bx + 85 : bx + 81, by + 6, 10, 10, 5, 0xFFFFFFFF);
             i++;
         }
-        button(c, "HUD joylashuvi", x + 10, y + 164, mx, my);
-        button(c, "Metkalar", x + 163, y + 164, mx, my);
+        button(c, "HUD joylashuvi", x + 10, y + 189, mx, my);
+        button(c, "Metkalar", x + 163, y + 189, mx, my);
     }
 
     @Override
     public boolean mouseClicked(Click click, boolean doubled) {
         if (click.button() == 0) {
             int x = left(), y = top();
-            if (in(click.x(), click.y(), x + 10, y + 164, 147, 20)) { client.setScreen(new Editor()); return true; }
-            if (in(click.x(), click.y(), x + 163, y + 164, 147, 20)) { client.setScreen(new WaypointScreen()); return true; }
+            if (in(click.x(), click.y(), x + 10, y + 189, 147, 20)) { client.setScreen(new Editor()); return true; }
+            if (in(click.x(), click.y(), x + 163, y + 189, 147, 20)) { client.setScreen(new WaypointScreen()); return true; }
             List<String> names = new ArrayList<>(Nova.ON.keySet());
             for (int i = 0; i < names.size(); i++) {
                 if (in(click.x(), click.y(), x + 10 + (i % 3) * 101, y + 35 + (i / 3) * 25, 98, 22)) {

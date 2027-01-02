@@ -24,7 +24,7 @@ public class Nova implements ClientModInitializer {
     public void onInitializeClient() {
         for (String s : new String[]{"Watermark", "FPS va Ping", "Koordinata", "Soat", "Zirh HUD",
                 "Effektlar", "Tugmalar", "Target HUD", "Auto Sprint",
-                "Cooldown", "FullBright", "Block Overlay", "Kill Effect", "Target ESP", "Aspect Ratio"})
+                "Cooldown", "FullBright", "Block Overlay", "Kill Effect", "Target ESP", "Aspect Ratio", "Auto Event"})
             ON.put(s, !s.equals("Auto Sprint") && !s.equals("FullBright") && !s.equals("Aspect Ratio"));
         load();
         KeyBinding open = KeyBindingHelper.registerKeyBinding(
@@ -34,6 +34,9 @@ public class Nova implements ClientModInitializer {
             if (mc.player == null) return;
             Extras.tick(mc);
             if (ON.get("Auto Sprint") && mc.options.forwardKey.isPressed()) mc.player.setSprinting(!mc.player.isSneaking() && mc.player.getHungerManager().getFoodLevel() > 6 && !mc.player.horizontalCollision && !mc.player.isUsingItem());
+        });
+        net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((message, overlay) -> {
+            if (!overlay) Waypoint.fromChat(message.getString());
         });
         HudElementRegistry.addLast(Identifier.of("nova", "hud"), (ctx, tick) -> Hud.draw(ctx, MinecraftClient.getInstance()));
         AttackEntityCallback.EVENT.register((player, world, hand, e, hit) -> {

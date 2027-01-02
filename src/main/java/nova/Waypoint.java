@@ -27,13 +27,30 @@ public final class Waypoint {
 
     /** shape -1 bo'lsa: o'lim joyi (bosh suyagi). */
     static ItemStack icon(int shape) {
-        return new ItemStack(shape < 0 ? Items.SKELETON_SKULL : ICONS[shape % ICONS.length]);
+        return new ItemStack(shape == -2 ? Items.NETHER_STAR : shape < 0 ? Items.SKELETON_SKULL : ICONS[shape % ICONS.length]);
+    }
+
+    private static final Pattern WORDS = Pattern.compile("event|airdrop|koordinat|kordinat|coord|ивент|аирдроп|координат",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern XYZ = Pattern.compile(
+            "(?:x\\s*[:=]?\\s*)?(-?\\d{1,8})[\\s,;/]+(?:y\\s*[:=]?\\s*)?(-?\\d{1,4})[\\s,;/]+(?:z\\s*[:=]?\\s*)?(-?\\d{1,8})",
+            Pattern.CASE_INSENSITIVE);
+
+    /** Server xabarida event koordinatasi bo'lsa, metka qo'yadi (faqat oxirgisi qoladi). */
+    static void fromChat(String message) {
+        if (!Nova.ON.get("Auto Event") || !WORDS.matcher(message).find()) return;
+        Matcher m = XYZ.matcher(message);
+        if (!m.find()) return;
+        MARKS.removeIf(k -> k.shape == -2);
+        MARKS.add(0, new Mark(new Vec3d(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)) + 0.5,
+                Integer.parseInt(m.group(3)) + 0.5), 2, -2, "Event"));
+        save();
     }
 
     static void checkDeath(MinecraftClient mc) {
         boolean dead = mc.player.isDead();
         if (dead && !wasDead) {
-            MARKS.removeIf(m -> m.shape < 0);
+            MARKS.removeIf(m -> m.shape == -1);
             MARKS.add(0, new Mark(new Vec3d(mc.player.getX(), mc.player.getY() + 1, mc.player.getZ()), 0, -1, "O'lgan joyim"));
             save();
         }
