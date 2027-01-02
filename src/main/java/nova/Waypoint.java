@@ -30,20 +30,34 @@ public final class Waypoint {
         return new ItemStack(shape == -2 ? Items.NETHER_STAR : shape < 0 ? Items.SKELETON_SKULL : ICONS[shape % ICONS.length]);
     }
 
-    private static final Pattern WORDS = Pattern.compile("event|airdrop|koordinat|kordinat|coord|ивент|аирдроп|координат",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final int FLAGS = Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE;
+    private static final Pattern WORDS = Pattern.compile("event|airdrop|ивент|ивэнт|аирдроп", FLAGS);
+    private static final Pattern SKIP = Pattern.compile("rtp|teleport|телепорт|tasodif|random|ko.?chirildi", FLAGS);
     private static final Pattern XYZ = Pattern.compile(
-            "(?:x\\s*[:=]?\\s*)?(-?\\d{1,8})[\\s,;/]+(?:y\\s*[:=]?\\s*)?(-?\\d{1,4})[\\s,;/]+(?:z\\s*[:=]?\\s*)?(-?\\d{1,8})",
-            Pattern.CASE_INSENSITIVE);
+            "(?:x\\s*[:=]?\\s*)?(-?\\d{1,8})[\\s,;/|]+(?:y\\s*[:=]?\\s*)?(-?\\d{1,4})[\\s,;/|]+(?:z\\s*[:=]?\\s*)?(-?\\d{1,8})", FLAGS);
+    private static final Pattern XZ = Pattern.compile("x\\s*[:=]?\\s*(-?\\d{1,8})[\\s,;/|]+z\\s*[:=]?\\s*(-?\\d{1,8})", FLAGS);
+    private static long wordTime;
 
-    /** Server xabarida event koordinatasi bo'lsa, metka qo'yadi (faqat oxirgisi qoladi). */
+    /** Event so'zi va koordinata bitta xabarda yoki 5 soniya ichida ketma-ket kelsa, metka qo'yadi. */
     static void fromChat(String message) {
-        if (!Nova.ON.get("Auto Event") || !WORDS.matcher(message).find()) return;
-        Matcher m = XYZ.matcher(message);
-        if (!m.find()) return;
+        if (!Nova.ON.get("Auto Event") || SKIP.matcher(message).find()) return;
+        String text = message.replaceAll("§.", "");
+        long now = System.currentTimeMillis();
+        if (WORDS.matcher(text).find()) wordTime = now;
+        if (now - wordTime > 5000) return;
+        Vec3d pos;
+        Matcher m = XYZ.matcher(text);
+        if (m.find()) {
+            pos = new Vec3d(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)) + 0.5,
+                    Integer.parseInt(m.group(3)) + 0.5);
+        } else {
+            m = XZ.matcher(text);
+            if (!m.find()) return;
+            pos = new Vec3d(Integer.parseInt(m.group(1)) + 0.5, 70, Integer.parseInt(m.group(2)) + 0.5);
+        }
+        wordTime = 0;
         MARKS.removeIf(k -> k.shape == -2);
-        MARKS.add(0, new Mark(new Vec3d(Integer.parseInt(m.group(1)) + 0.5, Integer.parseInt(m.group(2)) + 0.5,
-                Integer.parseInt(m.group(3)) + 0.5), 2, -2, "Event"));
+        MARKS.add(0, new Mark(pos, 2, -2, "Event"));
         save();
     }
 
