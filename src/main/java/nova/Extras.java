@@ -27,6 +27,7 @@ public final class Extras {
 
     static void tick(MinecraftClient mc) {
         Waypoint.checkDeath(mc);
+        if (on("Trap Zona") && mc.player.age % 5 == 0) trapZone(mc);
         if (on("FullBright")) {
             var cur = mc.player.getStatusEffect(StatusEffects.NIGHT_VISION);
             if (cur == null || brightAdded) {
@@ -56,6 +57,21 @@ public final class Extras {
                 double a = t + i * Math.PI * 2 / 3;
                 mc.particleManager.addParticle(ParticleTypes.END_ROD, hit.getX() + Math.cos(a) * 0.7,
                         hit.getY() + h, hit.getZ() + Math.sin(a) * 0.7, 0, 0, 0);
+            }
+        }
+    }
+
+    /** O'yinchi turgan blok markazda: 3x3x3 hudud qirralari. */
+    private static void trapZone(MinecraftClient mc) {
+        int x = mc.player.getBlockX() - 1, y = mc.player.getBlockY(), z = mc.player.getBlockZ() - 1;
+        var dust = new net.minecraft.particle.DustParticleEffect(0x32C8FF, 0.8f);
+        for (double t = 0; t <= 3; t += 0.25) {
+            for (int a = 0; a <= 3; a += 3) {
+                for (int b = 0; b <= 3; b += 3) {
+                    mc.particleManager.addParticle(dust, x + t, y + a, z + b, 0, 0, 0);
+                    mc.particleManager.addParticle(dust, x + a, y + t, z + b, 0, 0, 0);
+                    mc.particleManager.addParticle(dust, x + a, y + b, z + t, 0, 0, 0);
+                }
             }
         }
     }

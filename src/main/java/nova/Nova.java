@@ -24,8 +24,8 @@ public class Nova implements ClientModInitializer {
     public void onInitializeClient() {
         for (String s : new String[]{"Watermark", "FPS va Ping", "Koordinata", "Soat", "Zirh HUD",
                 "Effektlar", "Tugmalar", "Target HUD", "Auto Sprint",
-                "Cooldown", "FullBright", "Block Overlay", "Kill Effect", "Target ESP", "Aspect Ratio", "Auto Event"})
-            ON.put(s, !s.equals("Auto Sprint") && !s.equals("FullBright") && !s.equals("Aspect Ratio"));
+                "Cooldown", "FullBright", "Block Overlay", "Kill Effect", "Target ESP", "Aspect Ratio", "Auto Event", "Trap Zona"})
+            ON.put(s, !s.equals("Auto Sprint") && !s.equals("FullBright") && !s.equals("Aspect Ratio") && !s.equals("Trap Zona"));
         load();
         KeyBinding open = KeyBindingHelper.registerKeyBinding(
                 new KeyBinding("Nova menyu", GLFW.GLFW_KEY_RIGHT_SHIFT, KeyBinding.Category.MISC));
